@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pas}
+      POSTGRES_DB: ${POSTGRES_DB:-pas}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pas} -d ${POSTGRES_DB:-pas}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  pipeline:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-pas}:${POSTGRES_PASSWORD:-pas}@db:5432/${POSTGRES_DB:-pas}
+    volumes:
+      - ./data:/app/data          # landing-зона и каталог выгрузок билетной системы
+      - ./config:/app/config      # конфигурацию можно менять без пересборки образа
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["run"]
+
+volumes:
+  pgdata:

@@ -1,0 +1,60 @@
+# Основной конфигурационный файл прогнозно-аналитической системы.
+# Значения вида ${VAR:-default} подставляются из переменных окружения (.env).
+
+database:
+  url: ${DATABASE_URL:-postgresql://pas:pas@localhost:5432/pas}
+
+# Сезоны АПЛ в кодировке football-data.co.uk (2122 = сезон 2021/22)
+seasons: ["2122", "2223", "2324", "2425", "2526", "2627"]
+league_code: E0              # Премьер-лига
+
+paths:
+  landing: ${PAS_LANDING_DIR:-data/landing}   # неизменяемые копии исходных файлов
+  stadiums: config/stadiums.csv               # справочник стадионов (ведётся вручную)
+
+# Общие параметры устойчивости HTTP-запросов
+http:
+  timeout_sec: 30
+  max_retries: 5
+  backoff_base_sec: 2          # экспоненциальная задержка: 2, 4, 8, 16 ...
+  backoff_max_sec: 60
+  min_interval_sec: 0.5        # ограничение частоты запросов к одному хосту
+  user_agent: "sports-ticket-forecast-pas/1.0 (educational project)"
+
+sources:
+  football_data:
+    enabled: true
+    base_url: ${FD_BASE_URL:-https://www.football-data.co.uk}
+    results_path: "/mmz4281/{season}/{league}.csv"
+    fixtures_path: "/fixtures.csv"
+    # закрытые сезоны не перекачиваются, если файл уже загружен и не изменился
+    refresh_closed_seasons: false
+
+  open_meteo:
+    enabled: true
+    archive_url: ${OM_ARCHIVE_URL:-https://archive-api.open-meteo.com/v1/archive}
+    forecast_url: ${OM_FORECAST_URL:-https://api.open-meteo.com/v1/forecast}
+    daily_vars: [temperature_2m_max, temperature_2m_min, temperature_2m_mean,
+                 precipitation_sum, rain_sum, snowfall_sum, wind_speed_10m_max, weather_code]
+    timezone: Europe/London
+    archive_lag_days: 6        # архив Open-Meteo отстаёт от текущей даты на ~5 дней
+    history_start: "2021-07-01"
+    forecast_days: 16
+
+  bank_holidays:
+    enabled: true
+    url: ${BH_URL:-https://www.gov.uk/bank-holidays.json}
+    division: england-and-wales
+
+  ticket_sales:
+    enabled: true
+    # каталог, куда билетная система выгружает ежедневные файлы продаж
+    inbox: ${PAS_TICKETS_INBOX:-data/landing/ticket_sales}
+    file_pattern: "sales_*.csv"
+
+# Эмулятор билетной системы (синтетический источник продаж)
+ticketing_emulator:
+  seed: 2026
+  sales_window_days: 35        # продажи открываются за 35 дней до матча
+  first_export_date: "2021-07-15"
+  dirty_rate: 0.004            # доля намеренно «грязных» записей (дубли, ошибки)

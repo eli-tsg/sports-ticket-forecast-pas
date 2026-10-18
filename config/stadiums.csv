@@ -1,0 +1,31 @@
+team,stadium,capacity,latitude,longitude,city,valid_from
+Arsenal,Emirates Stadium,60704,51.5549,-0.1084,London,2006-07-22
+Aston Villa,Villa Park,42640,52.5092,-1.8848,Birmingham,1897-04-17
+Bournemouth,Vitality Stadium,11307,50.7352,-1.8383,Bournemouth,1910-01-01
+Brentford,Gtech Community Stadium,17250,51.4882,-0.2886,London,2020-09-01
+Brighton,Amex Stadium,31876,50.8616,-0.0837,Brighton,2011-07-30
+Burnley,Turf Moor,21944,53.7890,-2.2302,Burnley,1883-02-17
+Chelsea,Stamford Bridge,40343,51.4817,-0.1910,London,1905-09-04
+Crystal Palace,Selhurst Park,25486,51.3983,-0.0855,London,1924-08-30
+Everton,Goodison Park,39414,53.4388,-2.9663,Liverpool,1892-08-24
+Everton,Hill Dickinson Stadium,52888,53.4250,-3.0030,Liverpool,2025-07-01
+Fulham,Craven Cottage,25700,51.4749,-0.2217,London,1896-10-10
+Fulham,Craven Cottage,29589,51.4749,-0.2217,London,2024-07-01
+Ipswich,Portman Road,29673,52.0545,1.1447,Ipswich,1884-01-01
+Leeds,Elland Road,37645,53.7778,-1.5722,Leeds,1897-01-01
+Leicester,King Power Stadium,32262,52.6204,-1.1422,Leicester,2002-07-23
+Liverpool,Anfield,53394,53.4308,-2.9608,Liverpool,1884-09-28
+Liverpool,Anfield,61276,53.4308,-2.9608,Liverpool,2024-07-01
+Luton,Kenilworth Road,10356,51.8843,-0.4316,Luton,1905-04-04
+Man City,Etihad Stadium,53400,53.4831,-2.2004,Manchester,2003-08-10
+Man United,Old Trafford,74310,53.4631,-2.2913,Manchester,1910-02-19
+Newcastle,St James' Park,52305,54.9756,-1.6217,Newcastle,1892-09-03
+Norwich,Carrow Road,27359,52.6221,1.3091,Norwich,1935-08-31
+Nott'm Forest,City Ground,30404,52.9399,-1.1328,Nottingham,1898-09-03
+Sheffield United,Bramall Lane,32050,53.3703,-1.4709,Sheffield,1855-04-30
+Southampton,St Mary's Stadium,32384,50.9058,-1.3911,Southampton,2001-08-01
+Sunderland,Stadium of Light,48707,54.9146,-1.3884,Sunderland,1997-07-30
+Tottenham,Tottenham Hotspur Stadium,62850,51.6043,-0.0664,London,2019-04-03
+Watford,Vicarage Road,22200,51.6500,-0.4015,Watford,1922-08-30
+West Ham,London Stadium,62500,51.5387,-0.0166,London,2016-08-04
+Wolves,Molineux,31750,52.5902,-2.1304,Wolverhampton,1889-09-07
