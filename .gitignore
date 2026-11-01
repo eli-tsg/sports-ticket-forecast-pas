@@ -5,3 +5,4 @@ __pycache__/
 data/landing/*
 !data/landing/.gitkeep
 *.tmp
+data/demo/

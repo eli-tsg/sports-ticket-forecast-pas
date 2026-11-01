@@ -4,6 +4,10 @@
 database:
   url: ${DATABASE_URL:-postgresql://pas:pas@localhost:5432/pas}
 
+analytics:
+  test_days: 90
+  max_sales_age_days: 3
+
 # Сезоны АПЛ в кодировке football-data.co.uk (2122 = сезон 2021/22)
 seasons: ["2122", "2223", "2324", "2425", "2526", "2627"]
 league_code: E0              # Премьер-лига
@@ -38,7 +42,8 @@ sources:
                  precipitation_sum, rain_sum, snowfall_sum, wind_speed_10m_max, weather_code]
     timezone: Europe/London
     archive_lag_days: 6        # архив Open-Meteo отстаёт от текущей даты на ~5 дней
-    history_start: "2021-07-01"
+    history_start: ${OM_HISTORY_START:-2021-07-01}
+    max_retries: ${OM_MAX_RETRIES:-2}
     forecast_days: 16
 
   bank_holidays:

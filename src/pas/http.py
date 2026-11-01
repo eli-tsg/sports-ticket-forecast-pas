@@ -18,6 +18,10 @@ class SourceUnavailable(RuntimeError):
     """Источник недоступен после исчерпания всех попыток."""
 
 
+class RateLimited(SourceUnavailable):
+    """Повторы запроса не сняли ограничение частоты."""
+
+
 class FatalHTTPError(RuntimeError):
     """Ошибка, которую бессмысленно повторять (404, 400, 401 ...)."""
 
@@ -51,7 +55,9 @@ class ResilientClient:
 
     def get(self, url: str, params: dict | None = None) -> requests.Response:
         last_error = None
+        status = None
         for attempt in range(self.max_retries + 1):
+            status = None
             self._throttle(url)
             if self.stats is not None:
                 self.stats.requests += 1
@@ -66,10 +72,12 @@ class ResilientClient:
                     return resp
                 if resp.status_code not in RETRYABLE_STATUS:
                     raise FatalHTTPError(f"HTTP {resp.status_code} для {resp.url}")
-                last_error, retry_after = f"HTTP {resp.status_code}", resp.headers.get("Retry-After")
+                status = resp.status_code
+                last_error, retry_after = f"HTTP {status}", resp.headers.get("Retry-After")
             if attempt < self.max_retries:
                 delay = self._delay(attempt, retry_after)
                 log.warning("Запрос %s не удался (%s), попытка %d/%d через %.1f с",
                             url, last_error, attempt + 1, self.max_retries, delay)
                 time.sleep(delay)
-        raise SourceUnavailable(f"{url}: {last_error} после {self.max_retries + 1} попыток")
+        error = RateLimited if status == 429 else SourceUnavailable
+        raise error(f"{url}: {last_error} после {self.max_retries + 1} попыток")

@@ -1,13 +1,14 @@
 """Вспомогательные функции: хэширование записей, сохранение исходных файлов в landing-зону."""
 from __future__ import annotations
 
-import datetime as dt
 import hashlib
 import io
 import json
 from pathlib import Path
 
 import pandas as pd
+
+from .config import today
 
 
 def record_hash(*parts) -> str:
@@ -22,10 +23,13 @@ def sha256_bytes(data: bytes) -> str:
 
 def save_landing(landing_dir: Path, source: str, name: str, data: bytes) -> Path:
     """Сохраняет неизменяемую копию полученного файла: landing/<source>/<YYYY-MM-DD>/<name>."""
-    target = landing_dir / source / dt.date.today().isoformat()
+    target = landing_dir / source / today().isoformat() / sha256_bytes(data)[:16]
     target.mkdir(parents=True, exist_ok=True)
     path = target / name
-    path.write_bytes(data)
+    if not path.exists():
+        temp = path.with_suffix(path.suffix + ".tmp")
+        temp.write_bytes(data)
+        temp.replace(path)
     return path
 
 

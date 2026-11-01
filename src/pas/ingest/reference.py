@@ -33,9 +33,15 @@ def load_bank_holidays(conn, cfg: dict, journal) -> None:
     stats = journal.stats
     stats.params = {"division": src["division"]}
     client = ResilientClient(cfg["http"], stats)
-    resp = client.get(src["url"])
-    file_hash = sha256_bytes(resp.content)
-    data = resp.json()
+    snapshot = cfg.get("snapshot")
+    if snapshot:
+        content = (snapshot / "bank-holidays.json").read_bytes()
+        stats.requests += 1
+        stats.params["snapshot"] = True
+    else:
+        content = client.get(src["url"]).content
+    file_hash = sha256_bytes(content)
+    data = json.loads(content)
     if src["division"] not in data or "events" not in data[src["division"]]:
         raise ValueError(f"В ответе нет раздела {src['division']}.events — изменился формат источника")
     events = data[src["division"]]["events"]
@@ -43,7 +49,7 @@ def load_bank_holidays(conn, cfg: dict, journal) -> None:
     if file_hash == db.get_state(conn, "bank_holidays", "sha256"):
         stats.rows_skipped = len(events)
         return
-    save_landing(cfg["paths"]["landing"], "bank_holidays", "bank-holidays.json", resp.content)
+    save_landing(cfg["paths"]["landing"], "bank_holidays", "bank-holidays.json", content)
     rows = [(src["division"], e.get("date"), e.get("title"), json.dumps(e, ensure_ascii=False),
              record_hash("bank_holidays", src["division"], e), journal.load_id) for e in events]
     with db.transaction(conn):

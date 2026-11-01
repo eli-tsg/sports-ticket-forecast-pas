@@ -3,7 +3,8 @@
   migrate              применить миграции схемы БД
   ingest [-s SOURCE]   загрузить источники (по умолчанию все)
   emulate-tickets      выгрузить новые дневные файлы эмулятора билетной системы
-  run                  полный цикл: migrate -> ingest справочники/матчи/погода -> emulate -> ingest продажи
+  run                  загрузка, обработка, проверки и прогноз
+  refresh              пересчитать витрины и прогноз из raw
   status               последние записи журнала загрузок
 """
 from __future__ import annotations
@@ -35,11 +36,13 @@ def run_loaders(conn, cfg, run_id, names) -> list[str]:
     statuses = []
     for name in names:
         key = SOURCE_ENABLED_KEY.get(name)
-        if key and not cfg["sources"][key].get("enabled", True):
-            log.info("[%s] источник отключён в конфигурации", name)
-            continue
         with LoadJournal(conn, run_id, name) as j:
-            LOADERS[name](conn, cfg, j)
+            if key and not cfg["sources"][key].get("enabled", True):
+                j.stats.status = "skipped"
+                j.stats.warnings.append("Отключено для автономного среза." if cfg.get("snapshot")
+                                        else "Источник отключён в конфигурации.")
+            else:
+                LOADERS[name](conn, cfg, j)
         statuses.append(j.status)
     return statuses
 
@@ -63,7 +66,7 @@ def cmd_status(conn) -> None:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="pas", description="Прогнозно-аналитическая система: посещаемость АПЛ")
-    parser.add_argument("command", choices=["migrate", "ingest", "emulate-tickets", "run", "status"])
+    parser.add_argument("command", choices=["migrate", "ingest", "emulate-tickets", "run", "refresh", "status"])
     parser.add_argument("-s", "--source", action="append", choices=list(LOADERS),
                         help="источник для ingest (можно несколько раз)")
     parser.add_argument("-c", "--config", help="путь к config.yaml")
@@ -73,21 +76,24 @@ def main(argv=None) -> int:
     cfg = load_config(args.config)
     conn = db.connect(cfg["database"]["url"])
 
-    if args.command == "migrate":
-        db.migrate(conn)
-        return 0
     if args.command == "status":
-        cmd_status(conn)
+        with conn:
+            cmd_status(conn)
         return 0
 
-    db.migrate(conn)
     if not db.try_lock(conn):
+        conn.close()
         log.error("Конвейер уже выполняется другим процессом — запуск отменён")
         return 2
-    close_stale(conn)
-    run_id = start_run(conn, " ".join(sys.argv[1:]) or args.command)
+    run_id = None
     statuses: list[str] = []
+    message = None
     try:
+        db.migrate(conn)
+        if args.command == "migrate":
+            return 0
+        close_stale(conn)
+        run_id = start_run(conn, " ".join(sys.argv[1:]) or args.command)
         if args.command == "ingest":
             statuses = run_loaders(conn, cfg, run_id, args.source or list(LOADERS))
         elif args.command == "emulate-tickets":
@@ -95,13 +101,20 @@ def main(argv=None) -> int:
             statuses = ["success"]
         elif args.command == "run":
             statuses = run_loaders(conn, cfg, run_id, ["stadiums", "bank_holidays", "football_data", "open_meteo"])
-            ticketing.export_daily_files(conn, cfg)
+            if cfg["sources"]["ticket_sales"].get("enabled", True):
+                ticketing.export_daily_files(conn, cfg)
             statuses += run_loaders(conn, cfg, run_id, ["ticket_sales"])
+        if args.command in ("run", "refresh"):
+            from .analytics import refresh
+
+            analytics_status, message = refresh(conn, cfg, run_id)
+            statuses.append(analytics_status)
         status = overall(statuses)
-        finish_run(conn, run_id, status)
+        finish_run(conn, run_id, status, message)
     except Exception as exc:
         conn.rollback()
-        finish_run(conn, run_id, "failed", f"{type(exc).__name__}: {exc}")
+        if run_id is not None:
+            finish_run(conn, run_id, "failed", f"{type(exc).__name__}: {exc}")
         raise
     finally:
         db.unlock(conn)

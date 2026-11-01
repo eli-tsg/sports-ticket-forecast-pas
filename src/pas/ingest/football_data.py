@@ -40,7 +40,14 @@ def load(conn, cfg: dict, journal) -> None:
     stats = journal.stats
     client = ResilientClient(cfg["http"], stats)
     league = cfg["league_code"]
-    stats.params = {"seasons": cfg["seasons"], "league": league}
+    snapshot = cfg.get("snapshot")
+    stats.params = {"seasons": cfg["seasons"], "league": league, "snapshot": bool(snapshot)}
+
+    def get_bytes(name, url):
+        if snapshot:
+            stats.requests += 1
+            return (snapshot / "football_data" / name).read_bytes()
+        return client.get(url).content
 
     # --- результаты по сезонам ---
     for season in cfg["seasons"]:
@@ -51,12 +58,11 @@ def load(conn, cfg: dict, journal) -> None:
             continue
         url = src["base_url"] + src["results_path"].format(season=season, league=league)
         try:
-            resp = client.get(url)
-        except FatalHTTPError as exc:
+            content = get_bytes(f"{league}_{season}.csv", url)
+        except (FatalHTTPError, FileNotFoundError) as exc:
             # файл будущего сезона ещё не опубликован — это не авария
             stats.warnings.append(f"сезон {season}: {exc}")
             continue
-        content = resp.content
         file_hash = sha256_bytes(content)
         df = read_csv_bytes(content)
         stats.rows_fetched += len(df)
@@ -86,16 +92,17 @@ def load(conn, cfg: dict, journal) -> None:
 
     # --- календарь предстоящих матчей ---
     url = src["base_url"] + src["fixtures_path"]
-    resp = client.get(url)
-    df = read_csv_bytes(resp.content)
+    content = get_bytes("fixtures.csv", url)
+    df = read_csv_bytes(content)
     _check_columns(df, REQUIRED_FIXTURES, "fixtures")
     df = df[df["Div"] == league]
     stats.rows_fetched += len(df)
-    file_hash = sha256_bytes(resp.content)
-    if file_hash == db.get_state(conn, SOURCE, "fixtures:sha256"):
+    file_hash = sha256_bytes(content)
+    if (file_hash == db.get_state(conn, SOURCE, "fixtures:sha256")
+            and db.get_state(conn, SOURCE, "fixtures:current")):
         stats.rows_skipped += len(df)
         return
-    landing = save_landing(cfg["paths"]["landing"], SOURCE, "fixtures.csv", resp.content)
+    landing = save_landing(cfg["paths"]["landing"], SOURCE, "fixtures.csv", content)
     rows = [(rec["Date"], rec["HomeTeam"], rec["AwayTeam"], json.dumps(rec, ensure_ascii=False),
              record_hash(SOURCE, "fixtures", rec), url, str(landing), journal.load_id)
             for rec in df.to_dict("records")]
@@ -104,6 +111,9 @@ def load(conn, cfg: dict, journal) -> None:
                            ["match_date", "home_team", "away_team", "payload", "record_hash",
                             "source_url", "landing_file", "load_id"], rows,
                            conflict="(record_hash) DO NOTHING")
+        conn.execute("DELETE FROM meta.fixture_snapshot")
+        db.insert_many(conn, "meta.fixture_snapshot", ["record_hash"], ((r[4],) for r in rows))
         db.set_state(conn, SOURCE, "fixtures:sha256", file_hash)
+        db.set_state(conn, SOURCE, "fixtures:current", file_hash)
     stats.rows_inserted += n
     stats.rows_skipped += len(rows) - n

@@ -45,6 +45,11 @@ def load_config(path: str | os.PathLike | None = None) -> dict:
         cfg["paths"][key] = p if p.is_absolute() else ROOT / p
     inbox = Path(cfg["sources"]["ticket_sales"]["inbox"])
     cfg["sources"]["ticket_sales"]["inbox"] = inbox if inbox.is_absolute() else ROOT / inbox
+    snapshot = os.environ.get("PAS_SNAPSHOT_DIR")
+    if snapshot:
+        p = Path(snapshot)
+        cfg["snapshot"] = p if p.is_absolute() else ROOT / p
+        cfg["sources"]["open_meteo"]["enabled"] = False
     return cfg
 
 

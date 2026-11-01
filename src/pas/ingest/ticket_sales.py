@@ -7,6 +7,7 @@
 при следующем запуске), информация о нём попадает в журнал загрузок."""
 from __future__ import annotations
 
+import io
 import logging
 
 import pandas as pd
@@ -30,14 +31,14 @@ def load(conn, cfg: dict, journal) -> None:
     stats.params = {"inbox": str(inbox), "files_in_inbox": len(files)}
     new_files = 0
     for path in files:
-        data = path.read_bytes()
-        digest = sha256_bytes(data)
-        if digest in registered:
-            continue
-        stats.requests += 1
         try:
-            df = pd.read_csv(path, dtype=str, keep_default_na=False)
-        except Exception as exc:  # битый файл не должен ронять загрузку остальных
+            data = path.read_bytes()
+            digest = sha256_bytes(data)
+            if digest in registered:
+                continue
+            stats.requests += 1
+            df = pd.read_csv(io.BytesIO(data), dtype=str, keep_default_na=False)
+        except (OSError, UnicodeError, pd.errors.ParserError, pd.errors.EmptyDataError) as exc:
             stats.warnings.append(f"{path.name}: не читается ({exc})")
             continue
         missing = set(COLUMNS) - set(df.columns)

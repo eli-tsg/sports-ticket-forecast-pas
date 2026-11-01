@@ -14,7 +14,7 @@ import pandas as pd
 
 from .. import db
 from ..config import today
-from ..http import ResilientClient, SourceUnavailable
+from ..http import FatalHTTPError, RateLimited, ResilientClient, SourceUnavailable
 from ..utils import record_hash
 
 log = logging.getLogger(__name__)
@@ -68,28 +68,35 @@ def _insert(conn, rows) -> int:
 def load(conn, cfg: dict, journal) -> None:
     src = cfg["sources"][SOURCE]
     stats = journal.stats
-    client = ResilientClient(cfg["http"], stats)
+    client = ResilientClient({**cfg["http"], "max_retries": int(src["max_retries"])}, stats)
     locs = active_locations(conn, cfg, stats)
     archive_end = today() - dt.timedelta(days=src["archive_lag_days"])
     history_start = dt.date.fromisoformat(src["history_start"])
     stats.params = {"locations": len(locs), "archive_end": archive_end.isoformat()}
     failed = 0
+    available = False
 
     # --- архив: только новые даты по каждой точке ---
     for loc_key, (lat, lon) in sorted(locs.items()):
         wm = db.get_state(conn, SOURCE, f"archive:{loc_key}")
         start = dt.date.fromisoformat(wm) + dt.timedelta(days=1) if wm else history_start
         if start > archive_end:
+            available |= wm is not None
             continue
         params = {"latitude": lat, "longitude": lon, "start_date": start.isoformat(),
                   "end_date": archive_end.isoformat(), "daily": ",".join(src["daily_vars"]),
                   "timezone": src["timezone"]}
         try:
             payload = client.get(src["archive_url"], params).json()
-        except SourceUnavailable as exc:
+        except RateLimited as exc:
+            failed += 1
+            stats.warnings.append(f"архив {loc_key}: {exc}. Остальные точки будут дозагружены при следующем запуске.")
+            break
+        except (SourceUnavailable, FatalHTTPError) as exc:
             failed += 1
             stats.warnings.append(f"архив {loc_key}: {exc}")
             continue  # остальные стадионы загружаем; водяной знак этой точки не сдвигается
+        available = True
         rows = _rows_from_response(payload, loc_key, "archive", None, journal.load_id)
         stats.rows_fetched += len(rows)
         with db.transaction(conn):
@@ -111,10 +118,15 @@ def load(conn, cfg: dict, journal) -> None:
                   "timezone": src["timezone"], "forecast_days": src["forecast_days"]}
         try:
             payload = client.get(src["forecast_url"], params).json()
-        except SourceUnavailable as exc:
+        except RateLimited as exc:
+            failed += 1
+            stats.warnings.append(f"прогноз {loc_key}: {exc}. Остальные точки отложены.")
+            break
+        except (SourceUnavailable, FatalHTTPError) as exc:
             failed += 1
             stats.warnings.append(f"прогноз {loc_key}: {exc}")
             continue
+        available = True
         rows = _rows_from_response(payload, loc_key, "forecast", today(), journal.load_id)
         stats.rows_fetched += len(rows)
         with db.transaction(conn):
@@ -122,6 +134,5 @@ def load(conn, cfg: dict, journal) -> None:
         stats.rows_inserted += n
         stats.rows_skipped += len(rows) - n
 
-    total = len(locs) + len(fc_locs)
-    if total and failed == total:
+    if failed and not available:
         raise SourceUnavailable("Open-Meteo недоступен ни для одной точки")

@@ -13,7 +13,6 @@
 from __future__ import annotations
 
 import datetime as dt
-import json
 import logging
 import uuid
 import zlib
@@ -77,11 +76,16 @@ def load_matches(conn) -> pd.DataFrame:
     """Календарь матчей: сыгранные (results) + предстоящие (fixtures)."""
     rows = []
     for table in ("raw.fd_results", "raw.fd_fixtures"):
-        for payload, in db.fetch_all(conn, f"SELECT payload FROM {table}"):
+        where = "" if table == "raw.fd_results" else """
+            WHERE NOT EXISTS (SELECT FROM meta.ingest_state
+                              WHERE source = 'football_data' AND state_key = 'fixtures:current')
+               OR record_hash IN (SELECT record_hash FROM meta.fixture_snapshot)
+        """
+        for payload, in db.fetch_all(conn, f"SELECT payload FROM {table} {where} ORDER BY id"):
             d = _parse_date(payload.get("Date"))
-            if d is None or not payload.get("HomeTeam"):
+            if d is None or not (payload.get("HomeTeam") and payload.get("AwayTeam")):
                 continue
-            rows.append({"date": d, "time": payload.get("Time") or "15:00",
+            rows.append({"season": d.year if d.month >= 7 else d.year - 1, "date": d, "time": payload.get("Time") or "15:00",
                          "home": payload["HomeTeam"], "away": payload["AwayTeam"],
                          "fthg": payload.get("FTHG"), "ftag": payload.get("FTAG")})
     df = pd.DataFrame(rows)
@@ -89,7 +93,7 @@ def load_matches(conn) -> pd.DataFrame:
         return df
     # результат приоритетнее записи календаря, последняя версия строки приоритетнее
     df["played"] = df["fthg"].fillna("").astype(str).str.len() > 0
-    df = df.sort_values("played").drop_duplicates(["date", "home", "away"], keep="last")
+    df = df.sort_values("played", kind="stable").drop_duplicates(["season", "home", "away"], keep="last")
     return df.sort_values(["date", "time", "home"]).reset_index(drop=True)
 
 
@@ -128,7 +132,7 @@ def _weather_effect(weather: dict, team_loc: str | None, d: dt.date) -> float:
     return eff
 
 
-def simulate(conn, cfg: dict) -> pd.DataFrame:
+def simulate(conn, cfg: dict, missing_dates: set[dt.date] | None = None) -> pd.DataFrame:
     """Полная таблица продаж по всем матчам (до выгрузки по дням)."""
     em = cfg["ticketing_emulator"]
     matches = load_matches(conn)
@@ -147,12 +151,16 @@ def simulate(conn, cfg: dict) -> pd.DataFrame:
     window = em["sales_window_days"]
     out = []
     for m in matches.itertuples():
+        if missing_dates is not None and not any(
+            m.date - dt.timedelta(days=offset) in missing_dates for offset in range(window + 1)
+        ):
+            continue
         cap, city = _capacity(stadiums, m.home, m.date)
         if cap is None:
             continue  # клуб не обслуживается билетной системой (нет в справочнике)
         _, away_city = _capacity(stadiums, m.away, m.date)
         rng = np.random.default_rng(_seed(em["seed"], m.date, m.home, m.away))
-        st = stadiums[(stadiums["team"] == m.home) & (stadiums["valid_from"] <= m.date)].iloc[-1]
+        st = stadiums[(stadiums["team"] == m.home) & (stadiums["valid_from"] <= m.date)].sort_values("valid_from").iloc[-1]
         loc = f"{st['latitude']:.4f},{st['longitude']:.4f}"
         season_idx = (m.date.year - 2021) + (1 if m.date.month >= 7 else 0) - 1
         weekday = m.date.weekday()
@@ -244,11 +252,14 @@ def export_daily_files(conn, cfg: dict) -> dict:
     em = cfg["ticketing_emulator"]
     inbox = cfg["sources"]["ticket_sales"]["inbox"]
     inbox.mkdir(parents=True, exist_ok=True)
-    sales = simulate(conn, cfg)
-    if sales.empty:
-        return {"files_written": 0, "rows": 0}
     first = dt.date.fromisoformat(em["first_export_date"])
     last = today() - dt.timedelta(days=1)          # выгрузка за вчерашний день
+    dates = (first + dt.timedelta(days=i) for i in range((last - first).days + 1))
+    missing = {d for d in dates if not (inbox / f"sales_{d.isoformat()}.csv").exists()}
+    sales = simulate(conn, cfg, missing)
+    if sales.empty:
+        log.info("Эмулятор билетной системы: новых файлов нет")
+        return {"files_written": 0, "rows": 0}
     sales = sales[(sales["sale_date"] >= first) & (sales["sale_date"] <= last)]
     written, rows = 0, 0
     cols = ["sale_id", "export_date", "match_ref", "match_datetime", "home_club", "away_club",
