@@ -1,0 +1,27 @@
+
+{% extends 'base.html' %}
+{% block title %}Загрузки и качество{% endblock %}
+{% block body %}
+<div class="intro"><h1>Загрузки и качество</h1><p>Состояние конвейера, результаты проверок и строки, исключённые из витрины.</p></div>
+<div class="stats"><div><span>Последний запуск</span><strong>{{ runs[0].status if runs else '—' }}</strong></div>
+<div><span>Новые строки в выбранных загрузках</span><strong>{{ loads|sum(attribute='rows_inserted')|number }}</strong></div>
+<div><span>Правила с отклонениями</span><strong>{{ quality|selectattr('issues')|list|length }} / {{ quality|length }}</strong></div></div>
+<section class="panel"><h2>Качество последнего пересчёта</h2>
+<div class="scroll"><table><thead><tr><th>Правило</th><th>Проверено</th><th>Отклонения</th><th>Критерий</th></tr></thead>
+<tbody>{% for r in quality %}<tr><td>{{ r.rule }}</td><td>{{ r.checked|number }}</td><td>{{ r.issues|number }}</td><td>{{ r.detail }}</td></tr>
+{% else %}<tr><td colspan="4">Пересчёт пока не выполнялся.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><h2>Журнал загрузок</h2>
+<form class="filters">
+<label>Источник<select name="source"><option value="">Все источники</option>{% for v in sources %}<option {% if v == selected_source %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label>Статус<select name="status"><option value="">Все статусы</option>{% for v in ('success','partial','failed','skipped','running') %}<option {% if v == selected_status %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label><button>Применить</button>
+</form>
+<div class="scroll"><table><thead><tr><th>Начало</th><th>Источник</th><th>Статус</th><th>Получено</th><th>Новые</th><th>Пропущено</th><th>Повторы</th><th>Подробности</th></tr></thead>
+<tbody>{% for r in loads %}<tr><td>{{ r.started_at.strftime('%d.%m.%Y %H:%M') }}</td><td>{{ r.source }}</td><td><span class="status {{ r.status }}">{{ r.status }}</span></td><td>{{ r.rows_fetched|number }}</td><td>{{ r.rows_inserted|number }}</td><td>{{ r.rows_skipped|number }}</td><td>{{ r.retries }}</td><td>{{ r.message or '—' }}</td></tr>{% else %}<tr><td colspan="8">Нет загрузок по выбранным условиям.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+<section class="panel"><h2>Последние строки карантина</h2>
+<div class="scroll"><table><thead><tr><th>Правило</th><th>Файл</th><th>Строка</th><th>Клуб в источнике</th><th>Количество</th><th>Цена</th></tr></thead>
+<tbody>{% for r in rejects %}<tr><td>{{ r.rule }}</td><td>{{ r.file_name }}</td><td>{{ r.line_no }}</td><td>{{ r.home_club }}</td><td>{{ r.tickets }}</td><td>{{ r.unit_price }}</td></tr>{% else %}<tr><td colspan="6">Карантин пуст.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><h2>Последние запуски конвейера</h2>
+<div class="scroll"><table><thead><tr><th>Начало</th><th>Команда</th><th>Статус</th><th>Подробности</th></tr></thead>
+<tbody>{% for r in runs %}<tr><td>{{ r.started_at.strftime('%d.%m.%Y %H:%M') }}</td><td>{{ r.command }}</td><td>{{ r.status }}</td><td>{{ r.message or '—' }}</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

@@ -1,0 +1,11 @@
+
+{% extends 'base.html' %}
+{% block title %}Происхождение продаж{% endblock %}
+{% block body %}
+<div class="intro"><h1>Происхождение продаж</h1>
+{% if match %}<p>{{ match.home }} – {{ match.away }}, {{ match.match_date.strftime('%d.%m.%Y') }}. До 50 последних строк, вошедших в число проданных билетов.</p>{% else %}<p>Матч не найден.</p>{% endif %}</div>
+{% if match %}<div class="stats"><div><span>Итог витрины, билетов</span><strong>{{ match.tickets|number }}</strong></div><div><span>Строк в агрегате</span><strong>{{ match.sales_rows|number }}</strong></div></div>
+<section class="panel"><h2>Исходные записи эмулятора</h2>
+<div class="scroll"><table><thead><tr><th>Дата</th><th>Билеты</th><th>Файл</th><th>Строка</th><th>ID загрузки</th><th>SHA-256</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td>{{ r.sale_date }}</td><td>{{ r.tickets }}</td><td>{{ r.file_name }}</td><td>{{ r.line_no }}</td><td>{{ r.load_id }}</td><td class="digest">{{ r.file_sha256 }}</td></tr>{% else %}<tr><td colspan="6">Продаж в текущем срезе нет.</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+{% endblock %}

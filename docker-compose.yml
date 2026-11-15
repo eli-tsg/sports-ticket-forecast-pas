@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pas}
       POSTGRES_DB: ${POSTGRES_DB:-pas}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -29,6 +29,20 @@ services:
       db:
         condition: service_healthy
     command: ["run"]
+
+  dashboard:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-pas}:${POSTGRES_PASSWORD:-pas}@db:5432/${POSTGRES_DB:-pas}
+      PAS_WEB_HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:${PAS_WEB_PORT:-8050}:8050"
+    volumes:
+      - ./config:/app/config:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["serve"]
 
 volumes:
   pgdata:

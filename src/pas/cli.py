@@ -5,12 +5,14 @@
   emulate-tickets      выгрузить новые дневные файлы эмулятора билетной системы
   run                  загрузка, обработка, проверки и прогноз
   refresh              пересчитать витрины и прогноз из raw
+  serve                запустить аналитические панели
   status               последние записи журнала загрузок
 """
 from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
 
 from . import db
@@ -66,7 +68,7 @@ def cmd_status(conn) -> None:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="pas", description="Прогнозно-аналитическая система: посещаемость АПЛ")
-    parser.add_argument("command", choices=["migrate", "ingest", "emulate-tickets", "run", "refresh", "status"])
+    parser.add_argument("command", choices=["migrate", "ingest", "emulate-tickets", "run", "refresh", "status", "serve"])
     parser.add_argument("-s", "--source", action="append", choices=list(LOADERS),
                         help="источник для ingest (можно несколько раз)")
     parser.add_argument("-c", "--config", help="путь к config.yaml")
@@ -74,6 +76,12 @@ def main(argv=None) -> int:
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     cfg = load_config(args.config)
+    if args.command == "serve":
+        from .dashboard import create_app
+
+        create_app(cfg).run(host=os.environ.get("PAS_WEB_HOST", "127.0.0.1"), port=8050)
+        return 0
+
     conn = db.connect(cfg["database"]["url"])
 
     if args.command == "status":

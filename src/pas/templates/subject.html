@@ -1,0 +1,44 @@
+
+{% extends 'base.html' %}
+{% block title %}Продажи и прогноз{% endblock %}
+{% block body %}
+<div class="intro"><h1>Продажи и прогноз</h1>
+<p>Оценка итоговых продаж за 7 дней до матча.{% if as_of %} Состояние на {{ as_of.strftime('%d.%m.%Y') }}.{% endif %}</p></div>
+<form class="filters" method="get">
+  <label>Выборка<select name="mode"><option value="upcoming" {% if mode == 'upcoming' %}selected{% endif %}>Предстоящие матчи</option><option value="backtest" {% if mode == 'backtest' %}selected{% endif %}>Ретроспективная проверка</option></select></label>
+  <label>Модель<select name="model">{% for r in metrics %}<option {% if r.model == selected_model %}selected{% endif %}>{{ r.model }}</option>{% endfor %}</select></label>
+  <label>Домашний клуб<select name="club"><option value="">Все клубы</option>{% for v in clubs %}<option {% if v == selected_club %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+  <label>Сезон<select name="season"><option value="">Все сезоны</option>{% for v in seasons %}<option value="{{ v }}" {% if v == selected_season %}selected{% endif %}>20{{ v[:2] }}/{{ v[2:] }}</option>{% endfor %}</select></label>
+  <label>С даты<input type="date" name="start" value="{{ start or '' }}"></label>
+  <label>По дату<input type="date" name="end" value="{{ end or '' }}"></label>
+  <button>Применить</button>
+</form>
+<div class="stats"><div><span>Матчи в выборке</span><strong>{{ rows|length|number }}</strong></div>
+<div><span>Прогноз, билетов</span><strong>{{ predicted_total|number if rows else '—' }}</strong></div>
+<div><span>Матчи с продажами в истории</span><strong>{{ history_size|number }}</strong></div></div>
+{% if rows %}
+<section class="panel">
+<h2>{% if mode == 'backtest' %}Факт и прогноз{% else %}Ожидаемые продажи{% endif %} по матчам</h2>
+<canvas id="match-chart" height="230" role="img" aria-label="График продаж в билетах. Точные значения приведены в таблице ниже."></canvas>
+<p class="note"><span class="legend forecast"></span> Прогноз {% if mode == 'backtest' %}<span class="legend actual"></span> Факт {% endif %}
+{% if rows|length > chart|length %} · Первые {{ chart|length }} матчей в выбранном периоде{% endif %}</p>
+<script id="match-data" type="application/json">{{ chart|tojson }}</script>
+<script defer src="{{ url_for('static', filename='chart.js') }}"></script>
+</section>
+<section class="panel"><h2>Детализация по матчам</h2>
+<div class="scroll"><table><thead><tr><th>Матч</th><th>Дата</th><th>На D−7</th><th>Прогноз</th><th>Заполнение</th>
+{% if mode == 'backtest' %}<th>Факт</th><th>Ошибка</th>{% else %}<th>Продано к срезу</th>{% endif %}
+<th>Осадки, мм</th></tr></thead><tbody>
+{% for r in rows %}<tr>
+<td><a href="{{ url_for('lineage', match=r.match_id) }}">{{ r.home }} – {{ r.away }}</a></td>
+<td>{{ r.match_date.strftime('%d.%m.%Y') }}</td><td>{{ r.tickets_d7|number }}</td><td>{{ r.predicted|number }}</td>
+<td>{{ '%.1f'|format(100*r.predicted/r.capacity) }}%</td>
+{% if mode == 'backtest' %}<td>{{ r.actual|number }}</td><td>{{ (r.predicted-r.actual)|number }}</td>{% else %}<td>{{ r.tickets|number }}</td>{% endif %}
+<td>{{ '%.1f'|format(r.rain_mm) if r.rain_mm is not none else '—' }}</td>
+</tr>{% endfor %}</tbody></table></div></section>
+{% else %}<section class="panel"><h2>Нет матчей в выборке</h2><p>Измените фильтры или выберите ретроспективную проверку. Для нового матча нужен календарь и история предварительных продаж на D−7.</p></section>{% endif %}
+{% if metrics %}<section class="panel"><h2>Качество моделей</h2>
+<p>Тестовый период {{ metrics[0].test_start.strftime('%d.%m.%Y') }} — {{ metrics[0].test_end.strftime('%d.%m.%Y') }}, {{ metrics[0].test_size }} матчей.</p>
+<div class="scroll"><table><thead><tr><th>Модель</th><th>Матчи обучения</th><th>MAE, билеты</th><th>RMSE, билеты</th><th>WAPE</th></tr></thead>
+<tbody>{% for r in metrics %}<tr><td>{{ r.model }}</td><td>{{ r.training_size|number }}</td><td>{{ '%.1f'|format(r.mae) }}</td><td>{{ '%.1f'|format(r.rmse) }}</td><td>{{ '%.2f'|format(r.wape*100) }}%</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+{% endblock %}
