@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY src ./src
 COPY sql ./sql
 COPY config ./config
+COPY demo ./demo
 
 ENTRYPOINT ["python", "-m", "pas"]
 CMD ["run"]

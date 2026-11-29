@@ -1,0 +1,16 @@
+
+services:
+  db:
+    ports: !override
+      - "127.0.0.1:55435:5432"
+
+  pipeline:
+    environment:
+      PAS_SNAPSHOT_DIR: demo
+      PAS_TODAY: "2026-10-17"
+    volumes:
+      - ./data/demo:/app/data
+
+  dashboard:
+    ports: !override
+      - "127.0.0.1:8051:8050"

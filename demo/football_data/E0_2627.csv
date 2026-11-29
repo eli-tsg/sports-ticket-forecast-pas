@@ -1,0 +1,101 @@
+Div,Date,Time,HomeTeam,AwayTeam,FTHG,FTAG,FTR
+E0,08/08/2026,12:30,Chelsea,Brighton,0,2,A
+E0,08/08/2026,15:00,Liverpool,Brentford,0,3,A
+E0,08/08/2026,17:30,Arsenal,Tottenham,0,3,A
+E0,08/08/2026,12:30,Watford,Aston Villa,2,1,H
+E0,08/08/2026,15:00,Newcastle,Wolves,3,2,H
+E0,08/08/2026,17:30,Norwich,Burnley,2,2,D
+E0,09/08/2026,12:30,Man City,Southampton,3,0,H
+E0,09/08/2026,15:00,Leeds,Everton,2,0,H
+E0,09/08/2026,17:30,West Ham,Man United,4,2,H
+E0,09/08/2026,12:30,Fulham,Crystal Palace,2,3,A
+E0,15/08/2026,12:30,Liverpool,Chelsea,1,2,A
+E0,15/08/2026,15:00,Brighton,Tottenham,0,2,A
+E0,15/08/2026,17:30,Watford,Brentford,2,3,A
+E0,15/08/2026,12:30,Arsenal,Wolves,3,0,H
+E0,15/08/2026,15:00,Norwich,Aston Villa,3,3,D
+E0,15/08/2026,17:30,Newcastle,Southampton,0,3,A
+E0,16/08/2026,12:30,Leeds,Burnley,4,3,H
+E0,16/08/2026,15:00,Man City,Man United,3,2,H
+E0,16/08/2026,17:30,Fulham,Everton,3,3,D
+E0,16/08/2026,12:30,West Ham,Crystal Palace,4,0,H
+E0,22/08/2026,12:30,Chelsea,Tottenham,4,1,H
+E0,22/08/2026,15:00,Watford,Liverpool,1,0,H
+E0,22/08/2026,17:30,Brighton,Wolves,4,0,H
+E0,22/08/2026,12:30,Norwich,Brentford,4,3,H
+E0,22/08/2026,15:00,Arsenal,Southampton,3,1,H
+E0,22/08/2026,17:30,Leeds,Aston Villa,3,1,H
+E0,23/08/2026,12:30,Newcastle,Man United,0,3,A
+E0,23/08/2026,15:00,Fulham,Burnley,3,2,H
+E0,23/08/2026,17:30,Man City,Crystal Palace,4,3,H
+E0,23/08/2026,12:30,West Ham,Everton,2,3,A
+E0,29/08/2026,12:30,Watford,Chelsea,3,3,D
+E0,29/08/2026,15:00,Tottenham,Wolves,1,2,A
+E0,29/08/2026,17:30,Norwich,Liverpool,2,0,H
+E0,29/08/2026,12:30,Brighton,Southampton,0,1,A
+E0,29/08/2026,15:00,Leeds,Brentford,4,3,H
+E0,29/08/2026,17:30,Arsenal,Man United,4,3,H
+E0,30/08/2026,12:30,Fulham,Aston Villa,2,1,H
+E0,30/08/2026,15:00,Newcastle,Crystal Palace,2,3,A
+E0,30/08/2026,17:30,West Ham,Burnley,3,3,D
+E0,30/08/2026,12:30,Man City,Everton,3,0,H
+E0,05/09/2026,12:30,Chelsea,Wolves,2,2,D
+E0,05/09/2026,15:00,Norwich,Watford,3,0,H
+E0,05/09/2026,17:30,Tottenham,Southampton,3,2,H
+E0,05/09/2026,12:30,Leeds,Liverpool,3,1,H
+E0,05/09/2026,15:00,Brighton,Man United,3,3,D
+E0,05/09/2026,17:30,Fulham,Brentford,0,2,A
+E0,06/09/2026,12:30,Arsenal,Crystal Palace,3,2,H
+E0,06/09/2026,15:00,West Ham,Aston Villa,0,1,A
+E0,06/09/2026,17:30,Newcastle,Everton,3,1,H
+E0,06/09/2026,12:30,Man City,Burnley,3,0,H
+E0,12/09/2026,12:30,Norwich,Chelsea,0,0,D
+E0,12/09/2026,15:00,Wolves,Southampton,3,0,H
+E0,12/09/2026,17:30,Leeds,Watford,4,1,H
+E0,12/09/2026,12:30,Tottenham,Man United,1,0,H
+E0,12/09/2026,15:00,Fulham,Liverpool,4,0,H
+E0,12/09/2026,17:30,Brighton,Crystal Palace,4,2,H
+E0,13/09/2026,12:30,West Ham,Brentford,2,1,H
+E0,13/09/2026,15:00,Arsenal,Everton,0,2,A
+E0,13/09/2026,17:30,Man City,Aston Villa,4,3,H
+E0,13/09/2026,12:30,Newcastle,Burnley,1,1,D
+E0,19/09/2026,12:30,Chelsea,Southampton,3,1,H
+E0,19/09/2026,15:00,Leeds,Norwich,4,2,H
+E0,19/09/2026,17:30,Wolves,Man United,0,3,A
+E0,19/09/2026,12:30,Fulham,Watford,1,1,D
+E0,19/09/2026,15:00,Tottenham,Crystal Palace,4,2,H
+E0,19/09/2026,17:30,West Ham,Liverpool,4,3,H
+E0,20/09/2026,12:30,Brighton,Everton,3,1,H
+E0,20/09/2026,15:00,Man City,Brentford,4,1,H
+E0,20/09/2026,17:30,Arsenal,Burnley,3,0,H
+E0,20/09/2026,12:30,Newcastle,Aston Villa,0,3,A
+E0,26/09/2026,12:30,Leeds,Chelsea,0,0,D
+E0,26/09/2026,15:00,Southampton,Man United,2,2,D
+E0,26/09/2026,17:30,Fulham,Norwich,0,0,D
+E0,26/09/2026,12:30,Wolves,Crystal Palace,4,3,H
+E0,26/09/2026,15:00,West Ham,Watford,2,2,D
+E0,26/09/2026,17:30,Tottenham,Everton,3,2,H
+E0,27/09/2026,12:30,Man City,Liverpool,0,3,A
+E0,27/09/2026,15:00,Brighton,Burnley,3,1,H
+E0,27/09/2026,17:30,Newcastle,Brentford,1,1,D
+E0,27/09/2026,12:30,Arsenal,Aston Villa,3,2,H
+E0,03/10/2026,12:30,Chelsea,Man United,3,1,H
+E0,03/10/2026,15:00,Fulham,Leeds,0,3,A
+E0,03/10/2026,17:30,Southampton,Crystal Palace,0,1,A
+E0,03/10/2026,12:30,West Ham,Norwich,1,0,H
+E0,03/10/2026,15:00,Wolves,Everton,4,0,H
+E0,03/10/2026,17:30,Man City,Watford,3,1,H
+E0,04/10/2026,12:30,Tottenham,Burnley,3,0,H
+E0,04/10/2026,15:00,Newcastle,Liverpool,1,1,D
+E0,04/10/2026,17:30,Brighton,Aston Villa,4,1,H
+E0,04/10/2026,12:30,Arsenal,Brentford,1,1,D
+E0,10/10/2026,12:30,Fulham,Chelsea,3,2,H
+E0,10/10/2026,15:00,Man United,Crystal Palace,3,3,D
+E0,10/10/2026,17:30,West Ham,Leeds,0,3,A
+E0,10/10/2026,12:30,Southampton,Everton,2,1,H
+E0,10/10/2026,15:00,Man City,Norwich,2,1,H
+E0,10/10/2026,17:30,Wolves,Burnley,2,3,A
+E0,11/10/2026,12:30,Newcastle,Watford,3,3,D
+E0,11/10/2026,15:00,Tottenham,Aston Villa,2,3,A
+E0,11/10/2026,17:30,Arsenal,Liverpool,1,2,A
+E0,11/10/2026,12:30,Brighton,Brentford,4,3,H
